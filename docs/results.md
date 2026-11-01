@@ -1,14 +1,26 @@
-# Results (draft)
+# Final Results
 
-**Data.** Two question sets per dataset, both sampled with seed 42 and run with the same agent code (prompts and retriever frozen at tag `freeze-v1`):
+Results of the comparison of stopping policies on HotpotQA and MuSiQue-Ans. How the metrics and files are defined is in [evaluation.md](evaluation.md); the design and the roles of the question sets are in [methodology.md](methodology.md); the policies are in [stopping_policies.md](stopping_policies.md). To regenerate every table and figure see [reproduction.md](reproduction.md#5-reproducing-the-saved-results).
+
+**Contents:** [1 Overall quality and cost](#1-overall-quality-and-cost) · [2 Quality versus matched cost](#2-quality-versus-matched-cost) · [3 Do the stopping signals carry information?](#3-do-the-stopping-signals-carry-information) · [4 Stop behaviour](#4-stop-behaviour) · [5 Difficulty](#5-difficulty-musique-by-number-of-hops) · [6 Error analysis](#6-error-analysis) · [7 Post-hoc variants and P(yes) thresholds](#7-post-hoc-variants-and-pyes-thresholds-confirm-set-only) · [8 Limitations](#8-limitations)
+
+## Summary
+
+- Adaptive policies use fewer searches than a fixed budget of 5, at a slightly lower F1 (Table 2).
+- Compared with a fixed budget of equal average cost, only P1 on HotpotQA is better in searches (Table 3). In tokens, no adaptive policy is better than the fixed budget, because the checks cost about as many tokens as the searches they save.
+- The P1 and P3 signals carry information about which questions can stop early; the P2 signal carries little (Table 4).
+- No post-hoc variant or P(yes) threshold met the declared criterion on the held-out confirm set (section 7).
+- An oracle stopping rule would add about 0.07 F1 over k=5 on both datasets (Table 1).
+
+**Question sets.** Two question sets per dataset, both sampled with seed 42 and run with the same agent code (prompts and retriever frozen at tag `freeze-v1`):
 
 - **Main**: 300 questions. P0 to P3 and the oracle were fixed before these runs. The variants in section 7 were defined after looking at this set.
 - **Confirm**: 400 further questions, disjoint from main and pilot. The variants in section 7 are judged only on this set.
 - **Pooled**: main + confirm, 700 questions per dataset. Used for the frozen policies only (P0, P1, P2, P3, oracle); variants and thresholds are never pooled.
 
-**Statistics.** Intervals are paired bootstrap 95% CIs (10,000 resamples, seed 42) unless stated. F1 is the main metric, EM secondary. Cost is average searches and average tokens (prompt + completion) per question, counting only the calls a policy needs: queries and retries, the final answer, plus the checks the policy uses (P1: the "enough?" check after every search; P2: an answer after every search; P3: the decomposition and a coverage check after every search). The oracle uses gold answers and is a reference only.
+Tables and figures come from `results/tables/` and `results/figures/` (`*_pooled_*`, `*_confirm_*`, `*_main_*`).
 
-Numbers come from `results/tables/*_pooled_*.csv`, `*_confirm_*.csv` and `*_main_*.csv`.
+**Statistics.** Intervals are paired bootstrap 95% CIs (10,000 resamples, seed 42) unless stated. F1 is the main metric, EM secondary. Cost is average searches and average tokens (prompt + completion) per question, counting only the calls a policy needs: queries and retries, the final answer, plus the checks the policy uses (P1: the "enough?" check after every search; P2: an answer after every search; P3: the decomposition and a coverage check after every search). The oracle uses gold answers and is a reference only.
 
 ## 1. Overall quality and cost
 
@@ -38,12 +50,12 @@ Numbers come from `results/tables/*_pooled_*.csv`, `*_confirm_*.csv` and `*_main
 | P2     | -0.033 [-0.059, -0.008]  | -0.025 [-0.042, -0.007] | -0.042 [-0.068, -0.016] | -0.030 [-0.048, -0.012] |
 | P3     | -0.041 [-0.068, -0.014]  | -0.025 [-0.043, -0.006] | -0.031 [-0.052, -0.010] | -0.026 [-0.042, -0.010] |
 
-- On the main set alone all differences to k=5 were between -0.020 and -0.004 and every interval included zero. With the larger sample, five of six pooled differences are significantly below zero. The earlier "within noise of k=5" reading was a power problem, not equivalence.
+- On the main set alone all differences to k=5 were between -0.020 and -0.004 and every interval included zero. With the larger sample, five of six pooled differences are significantly below zero. The main-set result ("within noise of k=5") reflected low statistical power, not equivalence.
 - Against smaller budgets: pooled, all three adaptive policies beat k=2 on HotpotQA (P1 +0.042 [0.018, 0.068]) and k=3 on MuSiQue (P1 +0.030 [0.008, 0.052]). On HotpotQA they equal k=3 (P1 vs k=3: +0.007 [-0.016, 0.029]); on MuSiQue they equal k=4 (P1 vs k=4: +0.003 [-0.017, 0.023]).
 
 ## 2. Quality versus matched cost
 
-Each adaptive policy is compared with a mixture of the two neighbouring fixed-k policies that has the same average cost (paired bootstrap). Figures: `{dataset}_main_f1_vs_searches.png`, `{dataset}_main_f1_vs_tokens.png` (EM versions secondary).
+Each adaptive policy is compared with a mixture of the two neighbouring fixed-k policies that has the same average cost (paired bootstrap). Figures: `{dataset}_pooled_f1_vs_searches.png` and `{dataset}_pooled_f1_vs_tokens.png` (EM versions: `{dataset}_pooled_em_vs_*.png`). The same figures exist per split as `{dataset}_main_*` and `{dataset}_confirm_*`.
 
 **Table 3.** Pooled F1 difference to the equal-cost fixed policy [95% CI]. Positive = the adaptive policy is better.
 
@@ -95,6 +107,8 @@ Figure: `{dataset}_pooled_stop_steps.png`; table: `*_pooled_stop_steps.csv` (poo
 
 ## 5. Difficulty (MuSiQue by number of hops)
 
+Table: `musique_main_by_hops.csv` and `musique_confirm_by_hops.csv`. HotpotQA ids carry no hop information, so there is no hop table for it.
+
 **Table 5.** Average searches by number of hops, main (n = 169 / 80 / 51) and confirm (n = 212 / 129 / 59).
 
 | Policy            | 2-hop       | 3-hop       | 4-hop       |
@@ -104,7 +118,7 @@ Figure: `{dataset}_pooled_stop_steps.png`; table: `*_pooled_stop_steps.csv` (poo
 | P3 main / confirm | 3.19 / 3.47 | 4.19 / 4.02 | 4.43 / 4.47 |
 
 - P1 and P3 search more as the number of hops grows, in both sets. P2 is flat on 2 and 3 hops and rises only slightly at 4 hops.
-- An earlier observation that extra searching does not help on 4-hop questions (k=3 and k=5 both 0.19 F1 on main) did not replicate on confirm (k=3 0.137, k=5 0.238). Per-hop F1 is noisy at these sample sizes (n = 51 and 59) and is not interpreted.
+- On main, extra searching did not help on 4-hop questions (k=3 and k=5 both 0.19 F1). This did not replicate on confirm (k=3 0.137, k=5 0.238). Per-hop F1 is noisy at these sample sizes (n = 51 and 59) and is not interpreted.
 
 ## 6. Error analysis
 
@@ -145,7 +159,7 @@ Qualitative examples (`*_examples.csv`):
 
 ## 7. Post-hoc variants and P(yes) thresholds (confirm set only)
 
-Five variants and a threshold family were defined after looking at the main set (`docs/variants_preregistration.md`). The rules and the decision criterion were committed in `a45a429` (31 Oct 20:35), before the confirmation tables were generated and committed in `9ed2d9b` (31 Oct 21:12). The confirm trajectories were saved earlier but were not evaluated before the declaration. Criterion: a variant counts as an improvement only if the 99% interval of the F1 gap to the equal-cost fixed policy is above zero on confirm; a result in one dataset only is dataset-specific. All variants are reported.
+Five variants and a threshold family were defined after looking at the main set ([variants_preregistration.md](variants_preregistration.md)). The rules and the decision criterion were committed in `a45a429` (31 Oct 20:35), before the confirmation tables were generated and committed in `9ed2d9b` (31 Oct 21:12). The confirm trajectories were saved earlier but were not evaluated before the declaration. Criterion: a variant counts as an improvement only if the 99% interval of the F1 gap to the equal-cost fixed policy is above zero on confirm; a result in one dataset only is dataset-specific. All variants are reported.
 
 | Variant   | Stops at the first search s where | HotpotQA F1 / searches / tokens | MuSiQue F1 / searches / tokens |
 | --------- | --------------------------------- | ------------------------------- | ------------------------------ |
@@ -182,7 +196,7 @@ Five variants and a threshold family were defined after looking at the main set 
 - The HotpotQA gap at tau = 0.5 was +0.007 [-0.021, 0.036] on main, and MuSiQue shows no gain. We do not claim an improvement (the criterion needs 99% intervals).
 - The replay disagrees with the stored greedy answers for 2.7% to 3.3% of checks, so the thresholded policy is close to, not identical to, P1 as run.
 
-## 8. Limitations to state
+## 8. Limitations
 
 - One model (Qwen3.5-4B), one retriever (BM25), two datasets. With 700 questions per dataset the 95% interval half-width of F1 is about 0.03.
 - Policies are applied offline to saved 5-step trajectories; check calls never enter the agent prompts (no-feedback rule), so each policy's cost is accounted separately. Search-count savings are real; token savings depend on how checks are implemented (section 2).

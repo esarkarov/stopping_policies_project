@@ -1,0 +1,76 @@
+# Evaluation and results
+
+Metrics, statistics, the files the scripts write, and how to read them. This file explains the outputs; the findings are in [results.md](results.md). Policies: [stopping_policies.md](stopping_policies.md).
+
+## 1. Metrics
+
+Implemented in `src/metrics.py` and `src/evaluate.py`.
+
+- **Normalisation:** lower-case, remove punctuation, remove the articles a, an, the, collapse whitespace.
+- **EM:** equality of normalised strings. **F1:** token-level F1 on normalised strings, 0 if exactly one side is "yes", "no" or "noanswer". **F1 is the main metric**; EM rejects answers that differ only in form.
+- **Aliases:** each score is the maximum over the gold answer and its aliases (MuSiQue).
+- **Cost:** average `searches`, `calls` and `tokens` per question, as charged by the policy ([stopping_policies.md](stopping_policies.md#3-cost-accounting)).
+- **Gold recall:** share of the question's gold passages among those retrieved up to the stop step; `all_gold` marks questions where all were retrieved.
+- **Error category** (`classify`, from the EM of the draft at each step):
+  - `correct`: the draft at the stop step is an exact match;
+  - `over-searching`: wrong at the stop, but a correct draft existed at an earlier step;
+  - `premature stop`: wrong at the stop, no earlier correct draft, a correct draft at a later step;
+  - `not caused by stopping`: no step has a correct draft.
+- **Failure outcome** (`src/analysis.py`): `correct`, `near miss` (EM 0, F1 at least 0.5), otherwise `reading failure` if all gold passages were retrieved and `retrieval failure` if not.
+- **Hops:** MuSiQue ids start with `2hop`, `3hop`, `4hop`; HotpotQA has no hop information, so only MuSiQue gets a hop table.
+
+## 2. Analysis process
+
+1. `run_eval.py` applies P0 to P3 and the oracle to every trajectory and writes per-question results, summaries with bootstrap intervals, error counts and paired differences against each fixed budget.
+2. `run_analysis.py` adds stop-step distributions, failure types, examples, hop breakdown, signal quality, the shuffled-stop baseline, the matched-cost comparison and the P(yes) threshold table.
+3. `run_variants.py` evaluates the post-hoc variants on one split (the declaration uses `confirm`).
+4. `run_pooled.py` repeats the frozen-policy tables over main plus confirm.
+
+## 3. Statistical methods
+
+All use seed 42 from the config (`src/stats.py`, `src/analysis.py`).
+
+- **Bootstrap CI.** 10,000 resamples of questions with replacement; percentile interval (95% by default). Used for the means in `*_summary.csv`.
+- **Paired difference.** The same procedure on per-question differences between two policies on the same questions. Used for `*_vs_fixed.csv`, `*_vs_curve.csv` and the variants.
+- **Matched-cost comparison** (`compare_to_curve`). For an adaptive policy with average cost `c`, take the neighbouring fixed budgets `k` and `k+1` with `c_k <= c <= c_{k+1}` and weight `w = (c - c_k) / (c_{k+1} - c_k)`. The comparison score of a question is `(1 - w) * score_k + w * score_{k+1}`, and the reported difference is `adaptive - mixture`. If `c` lies outside the cost range of the fixed budgets (for example, more tokens than `P0_k5`), no comparison is produced. Cost can be `searches`, `tokens` or `tokens_shared`.
+- **Shuffled-stop baseline** (`shuffled_stop_baseline`). The policy's stop steps are permuted across questions 2,000 times and the mean score is recomputed. `p_value = (1 + permutations at least as good as the real score) / (2000 + 1)`. A policy that beats the baseline stops earlier on questions where stopping is safe, beyond what its average stop step alone gives.
+- **Signal quality** (`signal_quality`). Mean F1 and EM of the draft at steps where a signal fires versus where it does not. It mixes signal quality with question difficulty, so it is descriptive; the shuffled baseline is the cleaner test.
+- **Variants.** Compared with the fixed mixture at 95% and 99% intervals, and with the policy they modify. The declared criterion: the 99% interval of the F1 gap to the equal-cost fixed budget is above zero on the confirm set ([variants_preregistration.md](variants_preregistration.md)).
+- **P(yes) thresholds** (`p1_threshold_curve`). For each tau the stop step is the first step with `P(yes) >= tau`; results are compared with the fixed mixture at equal searches and tokens.
+
+## 4. Output files
+
+`<name>` is `<dataset>_<split>` (for example `hotpotqa_main`, `musique_confirm`) or `<dataset>_pooled`. Tables go to `results/tables/`, figures to `results/figures/`.
+
+| File                           | Written by                         | Content                                                                                                                                                                       |
+| ------------------------------ | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `<name>_per_question.csv`      | `run_eval.py`                      | One row per question and policy: `id, dataset, policy, stop_step, searches, calls, tokens, em, f1, category, late_stop, gold_found, gold_total, gold_recall, all_gold, draft` |
+| `<name>_summary.csv`           | `run_eval.py`, `run_pooled.py`     | Per policy: `n`, `em`, `f1`, `searches` with `_lo`/`_hi` bootstrap bounds, plus `calls`, `tokens`, `gold_recall`, `all_gold_rate`                                             |
+| `<name>_errors.csv`            | `run_eval.py`, `run_pooled.py`     | Counts per error category and `late_stop_among_correct`                                                                                                                       |
+| `<name>_vs_fixed.csv`          | `run_eval.py`, `run_pooled.py`     | P1, P2, P3 minus each `P0_k`: `d_em`, `d_f1`, `d_searches`, `d_tokens` with `_lo`/`_hi`                                                                                       |
+| `<name>_stop_steps.csv`        | `run_analysis.py`, `run_pooled.py` | Questions per policy and stop step                                                                                                                                            |
+| `<name>_failures.csv`          | `run_analysis.py`                  | Correct, near miss, reading failure, retrieval failure                                                                                                                        |
+| `<name>_examples.csv`          | `run_analysis.py`                  | Up to 5 over-searching and 5 premature-stop questions per policy, with queries and drafts                                                                                     |
+| `<name>_by_hops.csv`           | `run_analysis.py`                  | MuSiQue only: results by number of hops                                                                                                                                       |
+| `<name>_signal.csv`            | `run_analysis.py`                  | `policy, step, n, n_signal, f1_signal, f1_no_signal, em_signal, em_no_signal`                                                                                                 |
+| `<name>_shuffled.csv`          | `run_analysis.py`, `run_pooled.py` | `policy, metric, searches, real, shuffled_mean, shuffled_lo, shuffled_hi, diff, p_value`                                                                                      |
+| `<name>_vs_curve.csv`          | `run_analysis.py`, `run_pooled.py` | `policy, cost, cost_value, metric, adaptive, fixed_curve, diff, diff_lo, diff_hi`                                                                                             |
+| `<name>_p1_threshold.csv`      | `run_analysis.py`                  | Per tau: searches, tokens, EM, F1, F1 gap to the fixed mixture. Only written if `<name>.p1_logprobs.jsonl` exists                                                             |
+| `<name>_variants_summary.csv`  | `run_variants.py`                  | Summary including the variants                                                                                                                                                |
+| `<name>_variants_vs_fixed.csv` | `run_variants.py`                  | Variants minus each `P0_k`                                                                                                                                                    |
+| `<name>_variants_vs_base.csv`  | `run_variants.py`                  | Variants minus the policy they modify, with an `alpha` column                                                                                                                 |
+| `<name>_variants_vs_curve.csv` | `run_variants.py`                  | Matched-cost comparison for P1, P2, P3 and variants, with an `alpha` column                                                                                                   |
+
+Figures: `<name>_{f1,em}_vs_{searches,tokens}.png` (quality against average cost; the grey line is the fixed budget with its 95% interval, P1/P2/P3/Oracle are single points) and `<name>_stop_steps.png` (share of questions by stop step). `run_analysis.py` needs the `*_per_question.csv` of `run_eval.py`.
+
+## 5. How to read the outputs
+
+- **Is a policy better than a fixed budget?** Not by the raw difference in `*_vs_fixed.csv`, since policies and budgets cost different amounts. Use `*_vs_curve.csv`: `diff` is the gain over a fixed budget of the same average cost, and the policy only counts as better if the `diff_lo`/`diff_hi` interval excludes zero.
+- **Searches or tokens?** A policy can save searches and still cost more tokens because of its checks. Compare both cost rows; `tokens_shared` shows the best case if checks shared the answer call.
+- **Does the signal carry information?** Look at `*_shuffled.csv`: `diff` above zero with a small `p_value` means the stops are placed better than random stops with the same distribution.
+- **Why does a policy lose?** `*_errors.csv` separates over-searching and premature stops from questions that no step could answer; `*_failures.csv` separates retrieval from reading failures.
+- **Oracle gap.** `Oracle` minus the best policy bounds what any stopping rule could add on these trajectories.
+- **Variants.** Read `*_variants_vs_curve.csv` with the 99% rows and apply the criterion in the declaration. Results on main are exploratory.
+- **Pooled tables** contain only the frozen policies. Variants and thresholds are never pooled.
+
+Numbers belong in [results.md](results.md); this document does not repeat them so that it cannot get out of date.
