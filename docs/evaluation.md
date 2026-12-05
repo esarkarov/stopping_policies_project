@@ -66,7 +66,7 @@ Figures: `<name>_{f1,em}_vs_{searches,tokens}.png` (quality against average cost
 ## 5. How to read the outputs
 
 - **Is a policy better than a fixed budget?** Not by the raw difference in `*_vs_fixed.csv`, since policies and budgets cost different amounts. Use `*_vs_curve.csv`: `diff` is the gain over a fixed budget of the same average cost, and the policy only counts as better if the `diff_lo`/`diff_hi` interval excludes zero.
-- **Searches or tokens?** A policy can save searches and still cost more tokens because of its checks. Compare both cost rows; `tokens_shared` shows the best case if checks shared the answer call.
+- **Searches or tokens?** A policy can save searches and still cost more tokens because of its checks. Compare both cost rows; `tokens_shared` is a lower bound for checks that share the answer call, which an implementation with one combined call per step cannot reach ([stopping_policies.md](stopping_policies.md#3-cost-accounting)).
 - **Does the signal carry information?** Look at `*_shuffled.csv`: `diff` above zero with a small `p_value` means the stops are placed better than random stops with the same distribution.
 - **Why does a policy lose?** `*_errors.csv` separates over-searching and premature stops from questions that no step could answer; `*_failures.csv` separates retrieval from reading failures.
 - **Oracle gap.** `Oracle` minus the best policy bounds what any stopping rule could add on these trajectories.

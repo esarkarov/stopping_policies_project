@@ -50,12 +50,12 @@ The agent made every call at every step, but a policy is charged only for the ca
 
 A check re-sends the retrieved passages as prompt tokens, so it costs nearly as much as a search step even though its output is a few tokens.
 
-`tokens_shared` (in `src/analysis.py`) is a sensitivity analysis: the P0 cost at the stop step plus only the completion tokens of the checks (plus the decomposition call for P3). It is a lower bound for an implementation in which the check shares the answer call. It is not the cost of the agent that was run.
+`tokens_shared` (in `src/analysis.py`) is a sensitivity analysis: the P0 cost at the stop step plus only the completion tokens of the checks (plus the decomposition call for P3). It is a lower bound that an implementation with one combined call per step cannot reach, because reaching it would require the passages to be processed only once across steps. It is not the cost of the agent that was run.
 
 ## 4. Limitations of the comparison
 
 - **No feedback.** In a deployed agent the check result could steer the next query. Here it cannot, which keeps trajectories identical across policies but may understate what a live policy could do.
-- **Checks are separate calls.** Merging a check into the answer call would make P1 and P3 cheaper; `tokens_shared` bounds this case.
+- **Checks are separate calls.** Merging a check into the answer call would make P1 and P3 cheaper. `tokens_shared` is a lower bound for this case that an implementation with one combined call per step cannot reach, because it would require the passages to be processed only once across steps.
 - **Prompt sensitivity.** The P1 and P3 checks depend on one prompt each, on one 4B model. Other prompts or models can give different signals; this was not tested.
 - **Verdict noise.** Replaying the P1 check on the saved passages gives a different verdict than the stored one for roughly 3% of steps ([reproduction.md](reproduction.md#6-reproducibility-notes)).
 - **Post-hoc rules.** Variants and thresholds were chosen after seeing the main set, which is why they are judged on held-out questions with 99% intervals.

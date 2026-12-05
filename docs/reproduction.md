@@ -9,7 +9,7 @@ How to install the project, run each stage, and reproduce the saved results. The
 - Optional: an NVIDIA GPU with recent drivers. The agent is slow on CPU; all saved trajectories were generated on a Google Colab T4 GPU because the local machines were too slow.
 - Disk: the downloads are about 300 MB; the model is several GB and is stored in a Docker volume.
 
-Python 3.11 and the packages in `requirements.txt` (`ollama`, `rank_bm25`, `pyyaml`, `pandas`, `numpy`, `matplotlib`, `tqdm`, `pytest`) are installed in the image; nothing else has to be installed locally. The versions in `requirements.txt` are lower bounds, not exact pins.
+Python 3.11 and the packages in `requirements.txt` (`ollama`, `rank_bm25`, `pyyaml`, `pandas`, `numpy`, `matplotlib`, `tqdm`, `pytest`, `gdown`, `pyarrow`) are installed in the image; nothing else has to be installed locally. `requirements.txt` pins exact versions.
 
 ## 2. Docker setup
 
@@ -17,7 +17,7 @@ Python 3.11 and the packages in `requirements.txt` (`ollama`, `rank_bm25`, `pyya
 
 | Service | Role |
 |---|---|
-| `ollama` | Model server (`ollama/ollama:latest`); models are kept in the `ollama_models` volume |
+| `ollama` | Model server (`ollama/ollama:0.40.5`); models are kept in the `ollama_models` volume |
 | `ollama-pull` | Pulls `${MODEL:-qwen3.5:4b}` once, then exits |
 | `app` | Built from `Dockerfile` (`python:3.11-slim`); runs the scripts; starts after `ollama-pull` |
 
@@ -88,10 +88,10 @@ Expected outputs are listed in [evaluation.md](evaluation.md#4-output-files). Th
 
 ## 6. Reproducibility notes
 
-- **Hardware and versions.** Decoding is greedy with a fixed seed, but outputs can differ slightly across hardware, drivers and Ollama versions. The saved trajectories were produced with Ollama 0.40.5 on Colab; `docker-compose.yml` uses `ollama/ollama:latest`. New runs may therefore not match the saved trajectories exactly.
+- **Hardware and versions.** Decoding is greedy with a fixed seed, but outputs can differ slightly across hardware, drivers and Ollama versions. The saved trajectories were produced with Ollama 0.40.5 on Colab, and `docker-compose.yml` pins the same version (`ollama/ollama:0.40.5`). New runs on other hardware may still not match the saved trajectories exactly.
 - **Manifests.** `results/trajectories/<name>.manifest.jsonl` records the commit, Ollama version, model digest and agent file hashes of the runs that wrote it.
 - **P(yes) replay.** Replayed P1 verdicts differ from the stored ones for roughly 3% of steps (the replay script prints the exact count per split), so the threshold policies are close to, not identical to, greedy P1.
-- **Dependencies.** `requirements.txt` has lower bounds only. A rebuild at a later date may install newer package versions; exact versions were not recorded.
+- **Dependencies.** `requirements.txt` pins exact versions. The pins were added after `freeze-v1`, where the file had lower bounds only; the package versions used for the pilot and main runs were not recorded.
 - **Not in git:** `data/`, `results/cache/`.
 
 ## 7. Tests
