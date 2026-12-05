@@ -1,0 +1,31 @@
+comparison,policy,versus,metric,step,new,frozen,diff,diff_lo,diff_hi,alpha,cost_value,status
+same budget,P0_k1,frozen P0_k1,f1,,0.5474603174603174,0.5888888888888889,-0.04142857142857143,-0.13111111111111112,0.03301587301587301,0.05,,ok
+same budget,P0_k2,frozen P0_k2,f1,,0.565978835978836,0.6066666666666667,-0.04068783068783069,-0.09444444444444446,0.0,0.05,,ok
+same budget,P0_k3,frozen P0_k3,f1,,0.5719701213818861,0.642962962962963,-0.0709928415810769,-0.15944600062247125,-0.004761904761904763,0.05,,ok
+same budget,P0_k4,frozen P0_k4,f1,,0.6404232804232804,0.6488888888888888,-0.00846560846560847,-0.0380952380952381,0.017460317460317457,0.05,,ok
+same budget,P0_k5,frozen P0_k5,f1,,0.6715079365079366,0.7000000000000001,-0.028492063492063492,-0.12857142857142856,0.07142857142857142,0.05,,ok
+P1S vs frozen P1,P1S,frozen P1,f1,,0.5474603174603174,0.6688888888888889,-0.12142857142857144,-0.2714285714285714,0.01904761904761904,0.05,,ok
+P1S vs frozen P1,P1S,frozen P1,searches,,1.2333333333333334,2.466666666666667,-1.2333333333333334,-1.8,-0.7333333333333333,0.05,,ok
+P1S vs frozen P1,P1S,frozen P1,tokens,,895.4333333333333,3734.3,-2838.866666666667,-4123.38,-1689.216666666667,0.05,,ok
+P1S vs frozen fixed curve,P1S,frozen P0 curve,f1,,0.5474603174603174,0.6009377596118699,-0.053477442151552416,-0.1602221612999701,0.04800325380210232,0.05,895.4333333333333,ok
+P1S vs frozen fixed curve,P1S,frozen P0 curve,em,,0.36666666666666664,0.5,-0.13333333333333333,-0.28925829927225605,0.01184993187784534,0.05,895.4333333333333,ok
+P1S vs frozen fixed curve,P1S,frozen P0 curve,f1,,0.5474603174603174,0.6009377596118699,-0.053477442151552416,-0.20021660297522126,0.0771833239180758,0.01,895.4333333333333,ok
+P1S vs frozen fixed curve,P1S,frozen P0 curve,em,,0.36666666666666664,0.5,-0.13333333333333333,-0.3440805752168279,0.05703319708902401,0.01,895.4333333333333,ok
+identical steps,,,same_query,1,1.0,,,,,,,ok
+identical steps,,,same_retrieved,1,1.0,,,,,,,ok
+identical steps,,,same_query_and_retrieved,1,1.0,,,,,,,ok
+identical steps,,,same_query,2,1.0,,,,,,,ok
+identical steps,,,same_retrieved,2,1.0,,,,,,,ok
+identical steps,,,same_query_and_retrieved,2,1.0,,,,,,,ok
+identical steps,,,same_query,3,0.8666666666666667,,,,,,,ok
+identical steps,,,same_retrieved,3,0.9,,,,,,,ok
+identical steps,,,same_query_and_retrieved,3,0.8666666666666667,,,,,,,ok
+identical steps,,,same_query,4,0.7,,,,,,,ok
+identical steps,,,same_retrieved,4,0.7666666666666667,,,,,,,ok
+identical steps,,,same_query_and_retrieved,4,0.7,,,,,,,ok
+identical steps,,,same_query,5,0.5666666666666667,,,,,,,ok
+identical steps,,,same_retrieved,5,0.6,,,,,,,ok
+identical steps,,,same_query_and_retrieved,5,0.5666666666666667,,,,,,,ok
+identical steps,,,same_query,all,0.8266666666666667,,,,,,,ok
+identical steps,,,same_retrieved,all,0.8533333333333334,,,,,,,ok
+identical steps,,,same_query_and_retrieved,all,0.8266666666666667,,,,,,,ok
