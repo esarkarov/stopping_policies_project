@@ -43,7 +43,7 @@ def classify(stop: int, correct_by_step: list[bool]) -> str:
     return "not caused by stopping"
 
 
-def evaluate_trajectory(traj: dict, policies=POLICIES) -> list[dict]:
+def evaluate_trajectory(traj: dict, policies=POLICIES, stop_fn=stop_step, cost_fn=policy_cost) -> list[dict]:
     answers = answers_of(traj)
     drafts = [step["draft_answer"] for step in traj["steps"]]
     em_by_step = [best_over_answers(exact_match, d, answers) for d in drafts]
@@ -54,7 +54,7 @@ def evaluate_trajectory(traj: dict, policies=POLICIES) -> list[dict]:
     gold = set(traj["gold_pids"])
     rows = []
     for policy in policies:
-        stop = stop_step(policy, traj, correct_by_step, f1_by_step)
+        stop = stop_fn(policy, traj, correct_by_step, f1_by_step)
         retrieved = {r["pid"] for step in traj["steps"][:stop] for r in step["retrieved"]}
         found = len(gold & retrieved)
         category = classify(stop, correct_by_step)
@@ -65,7 +65,7 @@ def evaluate_trajectory(traj: dict, policies=POLICIES) -> list[dict]:
                 "policy": policy,
                 "stop_step": stop,
                 "searches": stop,
-                **policy_cost(policy, traj, stop),
+                **cost_fn(policy, traj, stop),
                 "em": em_by_step[stop - 1],
                 "f1": f1_by_step[stop - 1],
                 "category": category,
@@ -80,8 +80,8 @@ def evaluate_trajectory(traj: dict, policies=POLICIES) -> list[dict]:
     return rows
 
 
-def evaluate(trajectories: list[dict], policies=POLICIES) -> pd.DataFrame:
-    return pd.DataFrame([row for traj in trajectories for row in evaluate_trajectory(traj, policies)])
+def evaluate(trajectories: list[dict], policies=POLICIES, stop_fn=stop_step, cost_fn=policy_cost) -> pd.DataFrame:
+    return pd.DataFrame([row for traj in trajectories for row in evaluate_trajectory(traj, policies, stop_fn, cost_fn)])
 
 
 def summarize(df: pd.DataFrame, n_boot: int = 10000, seed: int = 42, order=POLICIES) -> pd.DataFrame:
@@ -100,11 +100,11 @@ def summarize(df: pd.DataFrame, n_boot: int = 10000, seed: int = 42, order=POLIC
     return pd.DataFrame(rows)
 
 
-def error_table(df: pd.DataFrame) -> pd.DataFrame:
+def error_table(df: pd.DataFrame, order=POLICIES) -> pd.DataFrame:
     counts = df.groupby(["policy", "category"]).size().unstack(fill_value=0)
     counts = counts.reindex(columns=list(CATEGORIES), fill_value=0)
     counts["late_stop_among_correct"] = df[df["late_stop"]].groupby("policy").size().reindex(counts.index, fill_value=0)
-    return counts.reindex([p for p in POLICIES if p in counts.index]).reset_index()
+    return counts.reindex([p for p in order if p in counts.index]).reset_index()
 
 
 def compare_to_fixed(df: pd.DataFrame, n_boot: int = 10000, seed: int = 42, policies=ADAPTIVE) -> pd.DataFrame:

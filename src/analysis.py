@@ -100,13 +100,13 @@ def _mean_or_nan(values) -> float:
     return float(np.mean(values)) if len(values) else float("nan")
 
 
-def signal_quality(trajectories: list[dict], policies=ADAPTIVE) -> pd.DataFrame:
+def signal_quality(trajectories: list[dict], policies=ADAPTIVE, signals=SIGNALS) -> pd.DataFrame:
     scores = step_scores(trajectories)
     n_steps = scores["em"].shape[1]
     rows = []
     for policy in policies:
         signal = np.array(
-            [[SIGNALS[policy](traj["steps"], i) for i in range(n_steps)] for traj in trajectories], dtype=bool
+            [[signals[policy](traj["steps"], i) for i in range(n_steps)] for traj in trajectories], dtype=bool
         )
         for label, columns in [(str(i + 1), [i]) for i in range(n_steps)] + [("all", list(range(n_steps)))]:
             mask = signal[:, columns]
@@ -119,13 +119,13 @@ def signal_quality(trajectories: list[dict], policies=ADAPTIVE) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def shuffled_stop_baseline(trajectories: list[dict], policies=ADAPTIVE, n_perm: int = 2000, seed: int = 42) -> pd.DataFrame:
+def shuffled_stop_baseline(trajectories: list[dict], policies=ADAPTIVE, n_perm: int = 2000, seed: int = 42, stop_functions=STOP_FUNCTIONS) -> pd.DataFrame:
     scores = step_scores(trajectories)
     rng = np.random.default_rng(seed)
     index = np.arange(len(trajectories))
     rows = []
     for policy in policies:
-        stops = np.array([STOP_FUNCTIONS[policy](traj) for traj in trajectories])
+        stops = np.array([stop_functions[policy](traj) for traj in trajectories])
         shuffled = rng.permuted(np.tile(stops, (n_perm, 1)), axis=1)
         for metric in METRICS:
             table = scores[metric]
