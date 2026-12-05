@@ -104,6 +104,7 @@ Module-level overview: [docs/workflow.md](docs/workflow.md#3-modules).
 | [docs/evaluation.md](docs/evaluation.md)                             | Metrics, statistics, output files, how to read them          |
 | [docs/reproduction.md](docs/reproduction.md)                         | Setup, commands, tests, reproducibility notes                |
 | [docs/variants_preregistration.md](docs/variants_preregistration.md) | Declaration of the post-hoc variants                         |
+| [docs/shared_call_preregistration.md](docs/shared_call_preregistration.md) | Declaration of the shared-call P1 experiment |
 | [docs/results.md](docs/results.md)                                   | Results tables and findings                                  |
 
 ## Use of AI tools
