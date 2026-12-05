@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Research project: *Comparing Stopping Policies for Search Agents in Multi-Hop Question Answering with Small Open-Weight Models* (Elvin Sarkarov, Khazar Mammadov, UFAZ). A search agent (Qwen3.5-4B via Ollama, BM25, HotpotQA and MuSiQue-Ans) always runs 5 steps and saves a trajectory. Stopping policies P0 (fixed k=1..5), P1, P2, P3 and Oracle are applied offline to the saved trajectories and charged only for the model calls they need. Docs: `README.md` and `docs/`.
+Research project: \_Comparing Stopping Policies for Search Agents in Multi-Hop Question Answering with Small Open-Weight Models. A search agent (Qwen3.5-4B via Ollama, BM25, HotpotQA and MuSiQue-Ans) always runs 5 steps and saves a trajectory. Stopping policies P0 (fixed k=1..5), P1, P2, P3 and Oracle are applied offline to the saved trajectories and charged only for the model calls they need. Docs: `README.md` and `docs/`.
 
 ## Hard rules
 
@@ -16,7 +16,8 @@ Research project: *Comparing Stopping Policies for Search Agents in Multi-Hop Qu
 
 - Read the relevant code first. For any change touching more than one file, show a short plan and wait for approval.
 - Ask which files you need if they are not in the repository, and wait for them.
-- Do not commit, tag or push unless asked. At the end of each phase propose ONE short commit message with a conventional prefix (`feat:`, `fix:`, `docs:`, `test:`, `refactor:`, `chore:`).
+- **Never commit, tag or push, and never run `git add`, `git commit`, `git tag`, `git push`, `git stash`, `git reset`, `git checkout` or `git rebase`.** The user makes every commit and tag. Only read-only git commands are allowed (`git status`, `git diff`, `git log`, `git show`, `git ls-files`). Leave changes uncommitted in the working tree.
+- At the end of each phase give a **commit plan** as plain text, in the order I should commit. For each commit: the exact copy-pastable `git add <files>` line and ONE short message with a conventional prefix (`feat:`, `fix:`, `docs:`, `test:`, `refactor:`, `chore:`). Split logically (for example docs, code, tests, config in separate commits), never mix unrelated changes, and list any untracked files so none is forgotten. No year, no trailers, no body unless essential.
 - Code style: match the existing code (type hints, small functions, pandas/numpy, no docstrings). Do not add comments unless the reason is non-obvious.
 - Docs are short and factual, in English, with no year in timeline text and no marketing language.
 
@@ -35,16 +36,16 @@ Locally without Docker: `python -m pytest tests -q`.
 
 ## Map
 
-| Path | Role |
-|---|---|
-| `src/agent.py`, `src/prompts.py`, `src/llm.py`, `src/retriever.py` | Frozen: agent loop, prompts, Ollama wrapper with sha256 cache, BM25 |
-| `src/policies.py` | Stop rules and per-policy cost accounting (`stop_step`, `policy_cost`) |
-| `src/evaluate.py`, `src/metrics.py`, `src/stats.py` | Per-question evaluation, EM/F1, bootstrap |
-| `src/analysis.py` | Matched-cost comparison, shuffled-stop baseline, signals, thresholds |
-| `src/plots.py`, `src/pooled.py`, `src/manifest.py`, `src/replay.py` | Figures, pooling, run manifests, P(yes) replay |
-| `scripts/` | `run_agent`, `run_eval`, `run_analysis`, `run_pooled`, `run_variants`, `run_p1_logprobs`, data scripts |
-| `tests/`, `tests/helpers.py` | pytest suite; `make_traj` builds synthetic trajectories |
-| `docs/` | workflow, stopping_policies, methodology, evaluation, reproduction, results |
+| Path                                                                | Role                                                                                                   |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `src/agent.py`, `src/prompts.py`, `src/llm.py`, `src/retriever.py`  | Frozen: agent loop, prompts, Ollama wrapper with sha256 cache, BM25                                    |
+| `src/policies.py`                                                   | Stop rules and per-policy cost accounting (`stop_step`, `policy_cost`)                                 |
+| `src/evaluate.py`, `src/metrics.py`, `src/stats.py`                 | Per-question evaluation, EM/F1, bootstrap                                                              |
+| `src/analysis.py`                                                   | Matched-cost comparison, shuffled-stop baseline, signals, thresholds                                   |
+| `src/plots.py`, `src/pooled.py`, `src/manifest.py`, `src/replay.py` | Figures, pooling, run manifests, P(yes) replay                                                         |
+| `scripts/`                                                          | `run_agent`, `run_eval`, `run_analysis`, `run_pooled`, `run_variants`, `run_p1_logprobs`, data scripts |
+| `tests/`, `tests/helpers.py`                                        | pytest suite; `make_traj` builds synthetic trajectories                                                |
+| `docs/`                                                             | workflow, stopping_policies, methodology, evaluation, reproduction, results                            |
 
 ## Domain invariants
 
