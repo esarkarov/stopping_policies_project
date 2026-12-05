@@ -168,3 +168,29 @@ The expectation is therefore parity or slightly below on HotpotQA, and no token 
 ## Reporting
 
 All results will be reported, whichever way they go: both datasets, every policy listed above, the intervals, "no comparison" cases, negative results and a failed pilot. The criterion is not changed after any result outside the pilot has been seen. Any departure from this declaration is listed in the results note with its reason.
+
+## Pilot log
+
+The pilot ran once on Colab (T4) at commit `f1d7f81` with Ollama 0.40.5 and model digest `d8b0f5e9760c`. No call was served from the response cache.
+
+| Prompt version | Parser fixes | Dataset | `p1_parse_ok` (needs 143 of 150) | "Yes" at step 1 (needs 26 of 30 or fewer) | Gate |
+|---|---|---|---|---|---|
+| first, as declared above | none | HotpotQA | 150 of 150 | 26 of 30 | pass |
+| first, as declared above | none | MuSiQue | 150 of 150 | 17 of 30 | pass |
+
+No prompt revision and no parser fix was made.
+
+Both pilot manifests record `dirty: true`. The notebook replaces the tracked `results/` folder with a link to Google Drive after cloning, so git reports the committed result files as deleted. All eight `sources_sha256` values in each manifest equal the hashes of the same files at commit `f1d7f81`. Files that the manifests do not list are not covered by this check. Later runs from the same notebook record the same flag.
+
+Files frozen at `shared-v1`:
+
+| File | Content | sha256 |
+|---|---|---|
+| `src/shared_prompts.py` | combined prompt | `8bd71b34337f5458cb70d8b5643826deccab494302e8f3cc3a53587eb4c720e0` |
+| `src/prompts.py` | query, retry and plain answer prompts, passage format | `4670e9043b51314df2674b38413ea75344581465d61f95c1f5079c9dbc55baef` |
+| `src/shared_agent.py` | agent, flag and draft parsers | `858ee1355e81273eae07f77c72533b61b63f9d1136f5ef7d43487dcacf90a2f2` |
+| `src/agent.py` | query and answer parsers, repeat rule | `ad00eac41d07b2e9ac7e16ca798af4786ea86fa05465ed9e9b3b107323667d3a` |
+| `src/llm.py` | model wrapper and cache | `9b11b943a8ec254730c7f813ceef3dbad2d565b760eb8704d09dbf5239f31bf8` |
+| `src/retriever.py` | BM25 | `f6e118dfb4f0b54fe916c238eb8315a85f8b43aa54924a88aaae881c352b2e2e` |
+| `configs/shared_call.yaml` | settings | `5818a634d3aed677d43a80502acf80684a735a73432e2d4c92a448f4d300158f` |
+| `scripts/run_shared_agent.py` | run script | `7d62d3845f279e2c2dbd9e931337eb36d8d0fbc01fe1786d4e991338d2a0b3a9` |
