@@ -80,7 +80,7 @@ Other scripts (`run_variants.py`, `run_p1_logprobs.py`, `speed_test.py`) and all
 
 ## Reproducibility
 
-Trajectories are committed in `results/trajectories/`, so all tables (`results/tables/`) and figures (`results/figures/`) can be recomputed without the model; the full command list is in [docs/reproduction.md](docs/reproduction.md#5-reproducing-the-saved-results). All saved trajectories were generated on a Google Colab T4 GPU (Ollama 0.40.5; `notebooks/run_on_colab.ipynb` for the frozen study, `notebooks/run_shared_on_colab.ipynb` for the shared-call runs). Different hardware can give slightly different greedy outputs, so new runs may not match the saved ones exactly. After code changes, run `docker compose build`.
+Trajectories are committed in `results/trajectories/`, so all tables (`results/tables/`) and figures (`results/figures/`) can be recomputed without the model; the full command list is in [docs/reproduction.md](docs/reproduction.md#5-reproducing-the-saved-results). All saved trajectories were generated on a Google Colab T4 GPU (`notebooks/run_on_colab.ipynb` for the frozen study, `notebooks/run_shared_on_colab.ipynb` for the shared-call runs). The manifests of the confirm and shared-call runs record Ollama 0.40.5 and model digest `d8b0f5e9760c...`; two start lines in `hotpotqa_confirm.manifest.jsonl` recorded no Ollama version, and the main runs have no manifest, so their Ollama version is not recorded. Different hardware can give slightly different greedy outputs, so new runs may not match the saved ones exactly. After code changes, run `docker compose build`.
 
 ## Project structure
 
