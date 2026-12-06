@@ -56,7 +56,7 @@ Sampling uses `random.Random(seed)` on question ids sorted alphabetically, so it
 | main | the remaining `n_questions` of that sample | first experiment; development set for the post-hoc variants |
 | confirm | `n_confirm` ids sampled from the questions in neither pilot nor main | held-out set for the variants |
 
-The three sets are disjoint. `tests/test_data.py` checks that adding the confirm set does not change the main set. Pooled results combine main and confirm (700 questions per dataset) for the frozen policies only.
+The three sets are disjoint. `tests/test_data.py` checks that adding the confirm set does not change the main set. Pooled results combine main and confirm (700 questions per dataset) for the frozen policies and for the shared-call experiment (section 8), whose primary analysis was declared as pooled.
 
 ## 4. The role of `freeze-v1`
 
@@ -94,3 +94,18 @@ In order, without dates:
 5. The variants and the P(yes) thresholds were declared in `docs/variants_preregistration.md` and committed before the confirm tables were generated.
 6. The confirm runs and the P(yes) replay were executed on Colab. A first confirm tag with a wrong `n_pilot` value (which would have changed the main question set) was found through an id check, fixed, and replaced by `confirm-v2`; the wrong tag was deleted. The HotpotQA confirm manifest records the commit of the first tag (`53ed582`, described as `confirm-v1`) with a dirty tree; the saved confirm ids are those drawn with `n_pilot` 30, and the recorded hashes of the four agent files match the frozen files.
 7. The variants were evaluated on the confirm set; none met the declared criterion. The frozen policies were also pooled over main and confirm.
+8. The shared-call experiment was declared in `docs/shared_call_preregistration.md` before the new agent was implemented.
+9. The pilot passed with the first prompt, without revision, and the agent, prompt, parser and configuration were frozen at tag `shared-v1`.
+10. After the tag the overhead was measured and the main and confirm runs were executed on Colab. The declared criterion was not met on either dataset ([shared_call_results.md](shared_call_results.md)).
+
+## 8. Shared-call experiment
+
+Tests whether merging the sufficiency check into the answer call makes P1 better than a fixed search budget at equal token cost. Declared in [shared_call_preregistration.md](shared_call_preregistration.md), reported in [shared_call_results.md](shared_call_results.md).
+
+- **Agent.** New files (`src/shared_agent.py`, `src/shared_prompts.py`, `configs/shared_call.yaml`); the frozen files are unchanged. Each step makes a query call (and a retry if the query repeats), a search and one combined call that returns a draft answer and an `Enough` flag. The settings of section 1 apply, with 64 new tokens for the combined call. There is no decomposition call, so P3 is out of scope.
+- **Policies.** `P0_k1` to `P0_k5`, `P1S` (first step with flag "Yes"), `P2` and `Oracle`, applied offline to the new trajectories. `P1S` and `P2` are charged the combined call at every step up to the stop.
+- **Questions.** The same ids as the frozen study: pilot 30 (go or no-go gate only), main 300 and confirm 400 per dataset. The primary analysis is pooled main and confirm.
+- **Pilot gate.** In each dataset the flag parses in at least 143 of 150 steps and is "Yes" at step 1 for at most 26 of 30 questions, with at most two prompt revisions.
+- **Overhead.** The combined call is longer than a plain answer call, which raises the cost of `P0_k`. The mean difference in tokens, measured once after the tag on 100 evidence sets per dataset, is subtracted for each call that a plain answer call would replace (`tokens_plain_baseline`).
+- **Criterion.** `P1S` counts as an improvement on a dataset only if the 99% interval of its F1 gap to the fixed-budget mixture of equal average cost (`compare_to_curve` on the new trajectories, paired bootstrap, 10,000 resamples, seed 42) is above zero in both `tokens` and `tokens_plain_baseline`. If the average cost of `P1S` lies outside the cost range of `P0_k1` to `P0_k5`, there is no comparison and the criterion is not met. A result on one dataset only is described as dataset-specific, and no other analysis supports a claim of improvement.
+- **Cache.** The runs use the response cache file of the frozen runs; the manifests record how many calls it served ([shared_call_results.md](shared_call_results.md#9-cache-provenance)).
