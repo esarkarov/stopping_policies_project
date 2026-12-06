@@ -27,6 +27,8 @@ Implemented in `src/metrics.py` and `src/evaluate.py`.
 4. `run_pooled.py` repeats the frozen-policy tables over main plus confirm.
 5. `run_shared_eval.py` evaluates the trajectories of the shared-call agent (pilot, main, confirm or pooled) with its own policies and costs ([stopping_policies.md](stopping_policies.md#5-shared-call-policies)) and writes the `*_shared_*` files. It needs `<dataset>_shared_overhead.jsonl` for every split except pilot.
 
+6. `run_calibration.py` is an exploratory, post-hoc analysis of the P1 sufficiency signal on main, confirm or both pooled. It uses the committed trajectories and `*.p1_logprobs.jsonl`, needs no model, and refuses to overwrite existing files.
+
 ## 3. Statistical methods
 
 All use seed 42 from the config (`src/stats.py`, `src/analysis.py`).
@@ -79,6 +81,24 @@ Written by `run_shared_eval.py` for `<name>` = `<dataset>_pilot`, `<dataset>_mai
 | `<name>_shared_f1_vs_searches.png`, `<name>_shared_f1_vs_tokens.png` | F1 against average cost |
 
 The raw overhead rows are in `results/trajectories/<dataset>_shared_overhead.jsonl`.
+
+### Calibration files
+
+Written by `run_calibration.py` (`src/calibration.py`) for `<name>` = `<dataset>_main`, `<dataset>_confirm` and `<dataset>_pooled`. Exploratory and post-hoc; not part of any declared criterion.
+
+| File | Content |
+|---|---|
+| `<name>_calibration_summary.csv` | Per label, three rows. `base_rate`: share of steps with label 1 and the Brier score of always predicting it. `p_yes`: Brier, ECE, AUROC of the replayed P(yes), and `replay_mismatch`. `stored_verdict`: confusion counts `tp, fp, fn, tn`, `share_yes`, `precision`, `recall` of the stored greedy P1 verdict. Bounds in `_lo`/`_hi` |
+| `<name>_calibration_bins.csv` | Per label and each of the 10 equal-width bins of P(yes): `n`, `mean_p_yes`, `observed_rate` (empty bins have `n` 0) |
+| `<name>_calibration_by_step.csv` | Per label and step 1 to 5: base rate, share of Yes, mean P(yes) and AUROC with bounds |
+| `<name>_shared_flag_quality.csv` | Shared-call `Enough` flag against both labels, per step and for all steps (`step` = `all`): confusion counts, base rate, share of Yes, precision and recall with bounds |
+| `<name>_calibration.png` | Reliability diagram per label; bins with fewer than 20 steps are not drawn; the bin counts are printed |
+
+- **Unit.** One (question, step) pair, five per question. Intervals resample questions, not steps, because the steps of one question are dependent: 10,000 resamples, seed 42, 95% percentile intervals (`--bootstrap N` changes the number).
+- **Signal.** `p_yes` is the probability of Yes among the Yes and No tokens of the replayed check (`src/replay.py`); the verdict is the stored greedy `p1_enough`. The shared-call flag is the stored `p1_enough` of the shared trajectory, which has no probability.
+- **Labels.** `em`: the draft at that step is an exact match with the gold answer or an alias. `all_gold`: every gold passage has been retrieved up to that step. For the shared-call flag both labels use the shared trajectory's own drafts and retrievals, so its base rates differ from the frozen ones.
+- **Brier** is the mean squared difference between P(yes) and the label. **ECE** is the sum over 10 equal-width bins (the last includes 1) of `n_bin / n * |mean P(yes) - observed rate|`. **AUROC** is the probability that a step with label 1 has a higher P(yes) than one with label 0, ties counting half; it is empty if a resample has one class only. **Precision** is the share of Yes verdicts with label 1, **recall** the share of label-1 steps with a Yes verdict.
+- **Replay mismatch.** P(yes) comes from a replay, the verdict from the original run, so they can disagree on a few steps (`replay_mismatch` is the share of steps where the replayed verdict differs from the stored one).
 
 Figures: `<name>_{f1,em}_vs_{searches,tokens}.png` (quality against average cost; the grey line is the fixed budget with its 95% interval, P1/P2/P3/Oracle are single points) and `<name>_stop_steps.png` (share of questions by stop step). `run_analysis.py` needs the `*_per_question.csv` of `run_eval.py`.
 

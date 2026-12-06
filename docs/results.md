@@ -2,7 +2,7 @@
 
 Results of the comparison of stopping policies on HotpotQA and MuSiQue-Ans. How the metrics and files are defined is in [evaluation.md](evaluation.md); the design and the roles of the question sets are in [methodology.md](methodology.md); the policies are in [stopping_policies.md](stopping_policies.md). To regenerate every table and figure see [reproduction.md](reproduction.md#5-reproducing-the-saved-results).
 
-**Contents:** [1 Overall quality and cost](#1-overall-quality-and-cost) · [2 Quality versus matched cost](#2-quality-versus-matched-cost) · [3 Do the stopping signals carry information?](#3-do-the-stopping-signals-carry-information) · [4 Stop behaviour](#4-stop-behaviour) · [5 Difficulty](#5-difficulty-musique-by-number-of-hops) · [6 Error analysis](#6-error-analysis) · [7 Post-hoc variants and P(yes) thresholds](#7-post-hoc-variants-and-pyes-thresholds-confirm-set-only) · [8 Limitations](#8-limitations) · [9 Shared-call experiment](#9-shared-call-experiment)
+**Contents:** [1 Overall quality and cost](#1-overall-quality-and-cost) · [2 Quality versus matched cost](#2-quality-versus-matched-cost) · [3 Do the stopping signals carry information?](#3-do-the-stopping-signals-carry-information) · [4 Stop behaviour](#4-stop-behaviour) · [5 Difficulty](#5-difficulty-musique-by-number-of-hops) · [6 Error analysis](#6-error-analysis) · [7 Post-hoc variants and P(yes) thresholds](#7-post-hoc-variants-and-pyes-thresholds-confirm-set-only) · [8 Limitations](#8-limitations) · [9 Shared-call experiment](#9-shared-call-experiment) · [10 Calibration of the sufficiency signal (exploratory)](#10-calibration-of-the-sufficiency-signal-exploratory)
 
 ## Summary
 
@@ -222,3 +222,29 @@ A second experiment, declared in [shared_call_preregistration.md](shared_call_pr
 | Tokens, plain baseline | -0.0302 [-0.0596, 0.0000] | -0.0453 [-0.0768, -0.0140] |
 
 **The declared criterion is not met on either dataset.** All other results, including `P2`, the main and confirm splits, the comparison with the frozen study and the cache provenance, are in [shared_call_results.md](shared_call_results.md).
+
+## 10. Calibration of the sufficiency signal (exploratory)
+
+A post-hoc look at the P1 sufficiency check, run after all declared criteria were evaluated. It is not part of any declared criterion and supports no claim of improvement. Unit: one (question, step) pair, 3,500 per dataset (pooled main and confirm, 700 questions); intervals resample questions (95%). The signal is the replayed P(yes) and the stored greedy verdict of the frozen P1; the shared-call flag has no probability, so only precision and recall are given. Labels: the draft at the step is an exact match (EM), or all gold passages were retrieved up to the step (all gold). Definitions and files: [evaluation.md](evaluation.md#calibration-files).
+
+**Table 9.** Pooled calibration of the P1 signal and the shared-call flag [95% interval].
+
+| | HotpotQA, EM | HotpotQA, all gold | MuSiQue, EM | MuSiQue, all gold |
+| --- | --- | --- | --- | --- |
+| Base rate (share of steps with label 1) | 0.461 | 0.621 | 0.169 | 0.267 |
+| Brier of P(yes) | 0.253 [0.235, 0.272] | 0.169 [0.156, 0.182] | 0.166 [0.152, 0.180] | 0.149 [0.136, 0.162] |
+| Brier of always predicting the base rate | 0.248 | 0.235 | 0.140 | 0.196 |
+| ECE of P(yes), 10 bins | 0.176 [0.151, 0.207] | 0.076 [0.056, 0.097] | 0.128 [0.107, 0.151] | 0.041 [0.029, 0.064] |
+| AUROC of P(yes) | 0.708 [0.676, 0.739] | 0.802 [0.776, 0.827] | 0.746 [0.711, 0.780] | 0.819 [0.793, 0.844] |
+| P1 verdict: share of Yes | 0.634 | 0.634 | 0.232 | 0.232 |
+| P1 verdict: precision of Yes | 0.579 [0.538, 0.619] | 0.807 [0.781, 0.831] | 0.330 [0.275, 0.388] | 0.598 [0.543, 0.651] |
+| P1 verdict: recall | 0.797 [0.762, 0.829] | 0.823 [0.794, 0.852] | 0.454 [0.386, 0.521] | 0.519 [0.464, 0.575] |
+| Shared flag: base rate | 0.417 | 0.620 | 0.153 | 0.267 |
+| Shared flag: share of Yes | 0.916 | 0.916 | 0.732 | 0.732 |
+| Shared flag: precision of Yes | 0.454 [0.420, 0.488] | 0.665 [0.639, 0.690] | 0.208 [0.179, 0.236] | 0.340 [0.307, 0.372] |
+| Shared flag: recall | 0.997 [0.992, 1.000] | 0.983 [0.973, 0.992] | 0.994 [0.987, 1.000] | 0.931 [0.903, 0.957] |
+
+- P(yes) ranks steps better than chance (AUROC 0.71 to 0.82) and tracks the all-gold label more closely (ECE 0.04 to 0.08) than exact match (0.13 to 0.18). Against exact match its Brier score is not better than always predicting the base rate (0.253 against 0.248 on HotpotQA, 0.166 against 0.140 on MuSiQue), and above P(yes) of about 0.4 the observed rate of exact matches is below P(yes) in the bins of both datasets. Against all gold it beats the base-rate Brier on both datasets.
+- AUROC against EM falls with the step number (HotpotQA 0.736 at step 1 to 0.664 at step 5, MuSiQue 0.785 to 0.690, `*_pooled_calibration_by_step.csv`).
+- The shared-call flag says Yes at 73% to 92% of steps with recall of 0.93 or higher, and its precision is 0.04 to 0.07 above the base rate of its own trajectories, so it separates steps only weakly.
+- The replayed greedy verdict differs from the stored one on 3.0% of steps on each dataset pooled (2.7% to 3.3% per split), so the P(yes) rows and the stored-verdict rows describe slightly different realisations of the check.

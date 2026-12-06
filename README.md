@@ -76,7 +76,7 @@ docker compose run --rm app python scripts/run_agent.py --dataset <d> --split <p
 
 The shared-call experiment has its own scripts, `run_shared_agent.py` (needs the model), `measure_shared_overhead.py` (needs the model) and `run_shared_eval.py`; the commands are in [docs/reproduction.md](docs/reproduction.md#shared-call-experiment).
 
-Other scripts (`run_variants.py`, `run_p1_logprobs.py`, `speed_test.py`) and all options: [docs/reproduction.md](docs/reproduction.md).
+Other scripts (`run_variants.py`, `run_p1_logprobs.py`, `run_calibration.py`, `speed_test.py`) and all options: [docs/reproduction.md](docs/reproduction.md).
 
 ## Reproducibility
 

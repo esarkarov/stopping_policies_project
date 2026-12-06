@@ -106,6 +106,12 @@ docker compose run --rm --no-deps app python scripts/run_shared_eval.py --datase
 
 `run_shared_eval.py` needs `<d>_shared_overhead.jsonl` for these splits and writes `<name>_shared_*.csv` and `<name>_shared_f1_vs_{searches,tokens}.png`. `--split pooled` prints whether the declared criterion is met. Rerunning `--split pilot` now fills the `tokens_plain_baseline` column, which is empty in the committed pilot tables because the overhead was measured after the pilot.
 
+The exploratory calibration analysis of the P1 signal needs the committed `*.p1_logprobs.jsonl` and `*_shared.jsonl` files, not the model. It writes `<name>_calibration_{summary,bins,by_step}.csv`, `<name>_shared_flag_quality.csv` and `<name>_calibration.png`, and stops instead of overwriting files that exist:
+
+```bash
+docker compose run --rm --no-deps app python scripts/run_calibration.py --dataset <d> --split <main|confirm|pooled>
+```
+
 ## 6. Reproducibility notes
 
 - **Hardware and versions.** Decoding is greedy with a fixed seed, but outputs can differ slightly across hardware, drivers and Ollama versions. The manifests of the confirm and shared-call runs record Ollama 0.40.5 and model digest `d8b0f5e9760c...`; two start lines in `hotpotqa_confirm.manifest.jsonl` recorded no Ollama version, and the main runs have no manifest, so their Ollama version is not recorded. `docker-compose.yml` pins the recorded version (`ollama/ollama:0.40.5`). New runs on other hardware may still not match the saved trajectories exactly.
@@ -138,6 +144,7 @@ The tests use stub models and small synthetic trajectories (`tests/helpers.py`);
 | `test_pooled.py` | Pooling and duplicate-id check |
 | `test_reproduce.py` | Recomputes the committed `*_main_summary.csv` from the committed main trajectories (skipped if absent) |
 | `test_unchanged_tables.py` | Reruns the existing evaluation scripts on the committed trajectories and compares every committed non-shared table (skipped if absent) |
+| `test_calibration.py` | Brier, ECE, AUROC on perfect, constant and inverted signals, bin table, confusion counts, step labels, replay alignment, question-level bootstrap tables |
 | `test_shared_agent.py`, `test_shared_policies.py`, `test_shared_analysis.py`, `test_shared_scripts.py` | Shared-call agent and parsers, policies and cost, analysis and pilot gate, run and evaluation scripts |
 
 ## 8. Common problems
