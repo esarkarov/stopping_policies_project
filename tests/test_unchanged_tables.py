@@ -29,7 +29,7 @@ def committed_tables(dataset: str) -> list[Path]:
         path
         for split in ("main", "confirm", "pooled")
         for path in TABLES.glob(f"{dataset}_{split}_*.csv")
-        if "_shared_" not in path.name
+        if "_shared_" not in path.name and "_calibration_" not in path.name
     )
 
 
