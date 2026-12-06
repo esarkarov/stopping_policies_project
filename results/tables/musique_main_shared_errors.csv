@@ -1,0 +1,9 @@
+policy,correct,over-searching,premature stop,not caused by stopping,late_stop_among_correct
+P0_k1,13,0,65,222,0
+P0_k2,44,3,31,222,10
+P0_k3,55,8,15,222,39
+P0_k4,62,8,8,222,55
+P0_k5,67,11,0,222,59
+P1S,35,1,42,222,0
+P2,58,8,12,222,56
+Oracle,78,0,0,222,0
