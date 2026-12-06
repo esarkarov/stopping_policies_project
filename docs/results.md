@@ -2,7 +2,7 @@
 
 Results of the comparison of stopping policies on HotpotQA and MuSiQue-Ans. How the metrics and files are defined is in [evaluation.md](evaluation.md); the design and the roles of the question sets are in [methodology.md](methodology.md); the policies are in [stopping_policies.md](stopping_policies.md). To regenerate every table and figure see [reproduction.md](reproduction.md#5-reproducing-the-saved-results).
 
-**Contents:** [1 Overall quality and cost](#1-overall-quality-and-cost) · [2 Quality versus matched cost](#2-quality-versus-matched-cost) · [3 Do the stopping signals carry information?](#3-do-the-stopping-signals-carry-information) · [4 Stop behaviour](#4-stop-behaviour) · [5 Difficulty](#5-difficulty-musique-by-number-of-hops) · [6 Error analysis](#6-error-analysis) · [7 Post-hoc variants and P(yes) thresholds](#7-post-hoc-variants-and-pyes-thresholds-confirm-set-only) · [8 Limitations](#8-limitations)
+**Contents:** [1 Overall quality and cost](#1-overall-quality-and-cost) · [2 Quality versus matched cost](#2-quality-versus-matched-cost) · [3 Do the stopping signals carry information?](#3-do-the-stopping-signals-carry-information) · [4 Stop behaviour](#4-stop-behaviour) · [5 Difficulty](#5-difficulty-musique-by-number-of-hops) · [6 Error analysis](#6-error-analysis) · [7 Post-hoc variants and P(yes) thresholds](#7-post-hoc-variants-and-pyes-thresholds-confirm-set-only) · [8 Limitations](#8-limitations) · [9 Shared-call experiment](#9-shared-call-experiment)
 
 ## Summary
 
@@ -11,12 +11,13 @@ Results of the comparison of stopping policies on HotpotQA and MuSiQue-Ans. How 
 - The P1 and P3 signals carry information about which questions can stop early; the P2 signal carries little (Table 4).
 - No post-hoc variant or P(yes) threshold met the declared criterion on the held-out confirm set (section 7).
 - An oracle stopping rule would add about 0.07 F1 over k=5 on both datasets (Table 1).
+- In a separate, pre-declared experiment where the sufficiency check is merged into the answer call, the declared criterion is not met on either dataset (section 9).
 
 **Question sets.** Two question sets per dataset, both sampled with seed 42 and run with the same agent code (prompts and retriever frozen at tag `freeze-v1`):
 
 - **Main**: 300 questions. P0 to P3 and the oracle were fixed before these runs. The variants in section 7 were defined after looking at this set.
 - **Confirm**: 400 further questions, disjoint from main and pilot. The variants in section 7 are judged only on this set.
-- **Pooled**: main + confirm, 700 questions per dataset. Used for the frozen policies only (P0, P1, P2, P3, oracle); variants and thresholds are never pooled.
+- **Pooled**: main + confirm, 700 questions per dataset. Used for the frozen policies only (P0, P1, P2, P3, oracle); variants and thresholds are never pooled. The shared-call experiment (section 9) is pooled in its own tables.
 
 Tables and figures come from `results/tables/` and `results/figures/` (`*_pooled_*`, `*_confirm_*`, `*_main_*`).
 
@@ -204,4 +205,20 @@ Five variants and a threshold family were defined after looking at the main set 
 - The oracle uses gold answers and is a reference, not a policy.
 - Main and confirm trajectories were generated in separate Colab T4 sessions. Greedy outputs can differ slightly across hardware and sessions; the confirm runs carry a run manifest (git commit, Ollama version, model digest, file hashes) in `results/trajectories/*.manifest.jsonl`, the main runs predate it. Pooled intervals treat the two sets as one sample.
 - Variants and thresholds are post-hoc and were judged on one held-out set; with five variants, claims need 99% intervals.
+- Limitations of the shared-call experiment (unparsed replies, comparison with the frozen study, cache provenance) are in [shared_call_results.md](shared_call_results.md), sections 7 to 9.
 - AI-assisted code and drafting are disclosed in the README and the paper's AI-use statement.
+
+## 9. Shared-call experiment
+
+A second experiment, declared in [shared_call_preregistration.md](shared_call_preregistration.md) before the new agent was implemented, merges the sufficiency check into the answer call: one combined call per step returns a draft answer and an `Enough` flag. The agent, prompt, parser and configuration are frozen at tag `shared-v1`; the questions are the same ids as above (main 300 and confirm 400, pooled 700 per dataset).
+`P1S` stops at the first step whose flag is "Yes". The criterion: its F1 gap to the fixed budget of equal average cost must have a 99% interval above zero in both `tokens` and `tokens_plain_baseline`, pooled, on a dataset.
+
+**Table 8.** Pooled F1 difference of `P1S` to the equal-cost fixed policy of the shared run [99% interval].
+
+| Cost                  | HotpotQA                | MuSiQue                 |
+| --------------------- | ----------------------- | ----------------------- |
+| Searches              | +0.0446 [0.0207, 0.0685] | -0.0130 [-0.0446, 0.0187] |
+| Tokens                | -0.0233 [-0.0519, 0.0061] | -0.0445 [-0.0756, -0.0134] |
+| Tokens, plain baseline | -0.0302 [-0.0596, 0.0000] | -0.0453 [-0.0768, -0.0140] |
+
+**The declared criterion is not met on either dataset.** All other results, including `P2`, the main and confirm splits, the comparison with the frozen study and the cache provenance, are in [shared_call_results.md](shared_call_results.md).

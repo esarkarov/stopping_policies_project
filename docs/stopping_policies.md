@@ -55,8 +55,23 @@ A check re-sends the retrieved passages as prompt tokens, so it costs nearly as 
 ## 4. Limitations of the comparison
 
 - **No feedback.** In a deployed agent the check result could steer the next query. Here it cannot, which keeps trajectories identical across policies but may understate what a live policy could do.
-- **Checks are separate calls.** Merging a check into the answer call would make P1 and P3 cheaper. `tokens_shared` is a lower bound for this case that an implementation with one combined call per step cannot reach, because it would require the passages to be processed only once across steps.
+- **Checks are separate calls.** Merging a check into the answer call would make P1 and P3 cheaper. `tokens_shared` is a lower bound for this case that an implementation with one combined call per step cannot reach, because it would require the passages to be processed only once across steps. This was tested for P1 with an agent that makes one combined call per step ([section 5](#5-shared-call-policies), [shared_call_results.md](shared_call_results.md)); P3 was not tested.
 - **Prompt sensitivity.** The P1 and P3 checks depend on one prompt each, on one 4B model. Other prompts or models can give different signals; this was not tested.
 - **Verdict noise.** Replaying the P1 check on the saved passages gives a different verdict than the stored one for roughly 3% of steps ([reproduction.md](reproduction.md#6-reproducibility-notes)).
 - **Post-hoc rules.** Variants and thresholds were chosen after seeing the main set, which is why they are judged on held-out questions with 99% intervals.
 - **Oracle.** It is computed from exact match on drafts, not from any deployable signal.
+
+## 5. Shared-call policies
+
+The shared-call agent makes one combined call per step that returns the draft answer and an `Enough: Yes|No` flag; there is no decomposition call, so P3 does not exist there. The policies are applied offline to its trajectories (`src/shared_policies.py`). The full declaration is in [shared_call_preregistration.md](shared_call_preregistration.md); results are in [shared_call_results.md](shared_call_results.md).
+
+| Policy | Stops at the first step `s` where | Calls charged |
+|---|---|---|
+| `P0_k1` to `P0_k5` | `s = k` | queries and retries of steps `1..s`, plus the combined call of step `s` |
+| `P1S` | the `Enough` flag is Yes (step 5 if it never is) | queries and retries of `1..s`, plus the combined call of every step `1..s` |
+| `P2` | the existing P2 rule on the drafts | as `P1S` |
+| `Oracle` | the existing oracle rule (reference only) | as `P0_k` |
+
+`P1S` and `P2` need a draft at every step, so they cost the same at the same stop step. A reply without a readable `Enough:` line counts as "No", so it never stops the agent.
+
+The combined call is longer than a plain answer call, which raises the cost of `P0_k` and favours `P1S`. `tokens_plain_baseline` is `tokens` minus `n` times the overhead, the mean token difference between the combined and the plain answer call on the same evidence, measured once per dataset. `n` is 1 for `P0_k` and `Oracle`, the stop step `s` for `P2` and 0 for `P1S`.

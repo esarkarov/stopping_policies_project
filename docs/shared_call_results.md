@@ -245,3 +245,7 @@ The run script uses the response cache file of the frozen runs (`results/cache/l
 - All manifests record `git.dirty: true`. Colab replaces the tracked `results/` folder with a link to Google Drive, so git reports the committed result files as deleted.
 - The `sources_sha256` values of every run manifest (pilot, main, confirm and the two overhead manifests) equal the hashes of the same files at tag `shared-v1`.
 - The overhead manifests hold a `run start` event only; `measure_shared_overhead.py` does not write a `run end` event. The trajectory manifests hold one `run start` and one `run end` event each.
+
+## 11. Departures from the declaration
+
+No departure was found. Compared with [shared_call_preregistration.md](shared_call_preregistration.md): the combined prompt text, the settings in `configs/shared_call.yaml`, the stop rules and cost rules of each policy (`src/shared_policies.py`), the `tokens_plain_baseline` rule, the overhead sample (checked by `load_overhead` against the declared 100 evidence sets, 20 per step) and its timing after tag `shared-v1`, the question counts and ids, the pilot gate, the criterion and the statistics (10,000 resamples, 2,000 permutations, seed 42), and the reporting of cache use. The declaration expected the same queries and passages as the frozen trajectories apart from model nondeterminism; the observed shares are in section 8.

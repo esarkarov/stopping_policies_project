@@ -25,6 +25,7 @@ Implemented in `src/metrics.py` and `src/evaluate.py`.
 2. `run_analysis.py` adds stop-step distributions, failure types, examples, hop breakdown, signal quality, the shuffled-stop baseline, the matched-cost comparison and the P(yes) threshold table.
 3. `run_variants.py` evaluates the post-hoc variants on one split (the declaration uses `confirm`).
 4. `run_pooled.py` repeats the frozen-policy tables over main plus confirm.
+5. `run_shared_eval.py` evaluates the trajectories of the shared-call agent (pilot, main, confirm or pooled) with its own policies and costs ([stopping_policies.md](stopping_policies.md#5-shared-call-policies)) and writes the `*_shared_*` files. It needs `<dataset>_shared_overhead.jsonl` for every split except pilot.
 
 ## 3. Statistical methods
 
@@ -32,7 +33,7 @@ All use seed 42 from the config (`src/stats.py`, `src/analysis.py`).
 
 - **Bootstrap CI.** 10,000 resamples of questions with replacement; percentile interval (95% by default). Used for the means in `*_summary.csv`.
 - **Paired difference.** The same procedure on per-question differences between two policies on the same questions. Used for `*_vs_fixed.csv`, `*_vs_curve.csv` and the variants.
-- **Matched-cost comparison** (`compare_to_curve`). For an adaptive policy with average cost `c`, take the neighbouring fixed budgets `k` and `k+1` with `c_k <= c <= c_{k+1}` and weight `w = (c - c_k) / (c_{k+1} - c_k)`. The comparison score of a question is `(1 - w) * score_k + w * score_{k+1}`, and the reported difference is `adaptive - mixture`. If `c` lies outside the cost range of the fixed budgets (for example, more tokens than `P0_k5`), no comparison is produced. Cost can be `searches`, `tokens` or `tokens_shared`.
+- **Matched-cost comparison** (`compare_to_curve`). For an adaptive policy with average cost `c`, take the neighbouring fixed budgets `k` and `k+1` with `c_k <= c <= c_{k+1}` and weight `w = (c - c_k) / (c_{k+1} - c_k)`. The comparison score of a question is `(1 - w) * score_k + w * score_{k+1}`, and the reported difference is `adaptive - mixture`. If `c` lies outside the cost range of the fixed budgets (for example, more tokens than `P0_k5`), no comparison is produced. Cost can be `searches`, `tokens` or `tokens_shared`; in the shared-call tables it can also be `tokens_plain_baseline` (`tokens` minus the overhead of the combined call, see [stopping_policies.md](stopping_policies.md#5-shared-call-policies)).
 - **Shuffled-stop baseline** (`shuffled_stop_baseline`). The policy's stop steps are permuted across questions 2,000 times and the mean score is recomputed. `p_value = (1 + permutations at least as good as the real score) / (2000 + 1)`. A policy that beats the baseline stops earlier on questions where stopping is safe, beyond what its average stop step alone gives.
 - **Signal quality** (`signal_quality`). Mean F1 and EM of the draft at steps where a signal fires versus where it does not. It mixes signal quality with question difficulty, so it is descriptive; the shuffled baseline is the cleaner test.
 - **Variants.** Compared with the fixed mixture at 95% and 99% intervals, and with the policy they modify. The declared criterion: the 99% interval of the F1 gap to the equal-cost fixed budget is above zero on the confirm set ([variants_preregistration.md](variants_preregistration.md)).
@@ -61,6 +62,24 @@ All use seed 42 from the config (`src/stats.py`, `src/analysis.py`).
 | `<name>_variants_vs_base.csv`  | `run_variants.py`                  | Variants minus the policy they modify, with an `alpha` column                                                                                                                 |
 | `<name>_variants_vs_curve.csv` | `run_variants.py`                  | Matched-cost comparison for P1, P2, P3 and variants, with an `alpha` column                                                                                                   |
 
+### Shared-call files
+
+Written by `run_shared_eval.py` for `<name>` = `<dataset>_pilot`, `<dataset>_main`, `<dataset>_confirm` and `<dataset>_pooled`. The tables have the suffix `_shared_<table>.csv`, for example `hotpotqa_pooled_shared_summary.csv`.
+
+| File | Content |
+|---|---|
+| `<name>_shared_per_question.csv` | One row per question and policy, as `<name>_per_question.csv`, plus `tokens_plain_baseline` |
+| `<name>_shared_summary.csv` | Per policy: `n`, `em`, `f1`, `searches` with bootstrap bounds, `calls`, `tokens`, `gold_recall`, `all_gold_rate`, `tokens_plain_baseline` |
+| `<name>_shared_errors.csv` | Error categories per policy |
+| `<name>_shared_stop_steps.csv` | Questions per stop step for `P1S`, `P2` and `Oracle` |
+| `<name>_shared_vs_curve.csv` | Matched-cost comparison for `P1S` and `P2` in `searches`, `tokens` and `tokens_plain_baseline`, with `alpha` (0.05 and 0.01) and `status` |
+| `<name>_shared_shuffled.csv` | Shuffled-stop baseline for `P1S` and `P2` |
+| `<name>_shared_signal_diagnostics.csv` | Per step: signal rate, F1 and EM where the signal fires or not, parse-ok rate and call counts, with cache-served counts |
+| `<name>_shared_vs_frozen.csv` | Comparison with the frozen study on the same ids: `comparison, policy, versus, metric, step, new, frozen, diff, diff_lo, diff_hi, alpha, cost_value, status` |
+| `<name>_shared_f1_vs_searches.png`, `<name>_shared_f1_vs_tokens.png` | F1 against average cost |
+
+The raw overhead rows are in `results/trajectories/<dataset>_shared_overhead.jsonl`.
+
 Figures: `<name>_{f1,em}_vs_{searches,tokens}.png` (quality against average cost; the grey line is the fixed budget with its 95% interval, P1/P2/P3/Oracle are single points) and `<name>_stop_steps.png` (share of questions by stop step). `run_analysis.py` needs the `*_per_question.csv` of `run_eval.py`.
 
 ## 5. How to read the outputs
@@ -71,6 +90,7 @@ Figures: `<name>_{f1,em}_vs_{searches,tokens}.png` (quality against average cost
 - **Why does a policy lose?** `*_errors.csv` separates over-searching and premature stops from questions that no step could answer; `*_failures.csv` separates retrieval from reading failures.
 - **Oracle gap.** `Oracle` minus the best policy bounds what any stopping rule could add on these trajectories.
 - **Variants.** Read `*_variants_vs_curve.csv` with the 99% rows and apply the criterion in the declaration. Results on main are exploratory.
-- **Pooled tables** contain only the frozen policies. Variants and thresholds are never pooled.
+- **Pooled tables.** `<dataset>_pooled_*` files without `_shared_` contain only the frozen policies P0 to P3 and the oracle. `<dataset>_pooled_shared_*` files contain `P0_k`, `P1S`, `P2` and the oracle of the shared-call run. Variants and thresholds are never pooled.
+- **Shared-call criterion.** Read the `alpha` 0.01 rows of `*_pooled_shared_vs_curve.csv` for `P1S`, metric `f1`, cost `tokens` and `tokens_plain_baseline`; `status` must be `ok` and `diff_lo` above zero in both.
 
 Numbers belong in [results.md](results.md); this document does not repeat them so that it cannot get out of date.

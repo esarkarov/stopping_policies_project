@@ -137,3 +137,50 @@ steps            list of 5 step records
 - **New dataset.** Add a loader to `LOADERS` and the file name to `RAW_FILES` in `src/data.py`, download logic in `scripts/download_data.py`, and the name to `data.datasets` and to the `--dataset` choices of the scripts.
 - **New model.** Set `model` in `configs/default.yaml` or `MODEL` in the environment. The cache key includes the model name.
 - **Changed prompts or agent logic.** Saved trajectories are then no longer comparable; the manifest hashes show such a change.
+
+## 7. Shared-call agent
+
+A second agent, `SharedCallAgent`, merges the sufficiency check into the answer call. It lives in new files; the frozen agent of section 4 is unchanged. The no-feedback rule still holds: the draft and the flag never enter a later prompt. Declaration: [shared_call_preregistration.md](shared_call_preregistration.md); results: [shared_call_results.md](shared_call_results.md).
+
+```mermaid
+flowchart LR
+    A[run_shared_agent.py<br/>needs the model] --> B[(results/trajectories/<br/>*_shared.jsonl)]
+    B --> C[measure_shared_overhead.py<br/>needs the model]
+    C --> D[(*_shared_overhead.jsonl)]
+    B --> E[run_shared_eval.py]
+    D --> E
+    E --> F[(*_shared_* tables and figures)]
+```
+
+Each of the five steps makes a query call (and a retry call if the query repeats), a BM25 search and one combined call (`answer_enough`) that returns `Answer:` and `Enough:`. There is no decomposition call.
+
+| Module | Responsibility |
+|---|---|
+| `configs/shared_call.yaml` | Settings, including `agent.combined_max_tokens` |
+| `src/shared_prompts.py` | The combined prompt |
+| `src/shared_agent.py` | `SharedCallAgent`, flag and draft parsers, call counts, run manifest records, resume check |
+| `src/shared_policies.py` | Stop rules and cost of `P0_k`, `P1S`, `P2`, `Oracle` |
+| `src/shared_analysis.py` | `tokens_plain_baseline`, matched-cost tables, pilot gate, comparison with the frozen study, overhead sample and table |
+
+| Script | Reads | Writes |
+|---|---|---|
+| `scripts/run_shared_agent.py` | question set, corpus | `results/trajectories/<dataset>_<split>_shared.jsonl`, `.manifest.jsonl` |
+| `scripts/measure_shared_overhead.py` | frozen main trajectories, corpus | `results/trajectories/<dataset>_shared_overhead.jsonl`, `.manifest.jsonl` |
+| `scripts/run_shared_eval.py` | shared trajectories, frozen trajectories, overhead file | `results/tables/`, `results/figures/` ([evaluation.md](evaluation.md#4-output-files)) |
+
+### Shared trajectory
+
+Top-level fields: `id`, `dataset`, `question`, `answer`, `answer_aliases`, `gold_pids`, `steps`.
+
+| Step field | Meaning |
+|---|---|
+| `step` | 1 to 5 |
+| `query` | Query actually used |
+| `retrieved` | New passages of this step |
+| `draft_answer`, `draft_raw` | Parsed draft and raw reply of the combined call |
+| `p1_enough`, `p1_parse_ok` | The flag, and whether an `Enough:` line was read; without one the flag is false |
+| `calls` | Usage per call: `query`, `query_retry` if used, `answer_enough`; each with `prompt_tokens`, `completion_tokens`, `seconds` and `cached` |
+
+### Manifest
+
+`run_shared_agent.py` appends a `run start` line and, when it ends, a `run end` line. The start line has the fields of section 5, plus `settings.combined_max_tokens`, `sources_sha256` extended with the config and the shared files it runs, and `llm_cache` (cache path and number of entries at start). The end line records `questions_finished` and `llm_cache` with `used`, `calls` and `served_from_cache` per call type. A resumed run first compares model, settings and source hashes with the earlier start lines and stops if they differ. The overhead manifest has a start line only, with `evidence_sha256` of the frozen main trajectories.

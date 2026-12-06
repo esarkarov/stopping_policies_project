@@ -40,7 +40,8 @@ Python 3.11, Docker Compose, Ollama (`qwen3.5:4b`, temperature 0, thinking off),
 - Question sets per dataset: pilot (30), **main** (300), **confirm** (400, held out, disjoint). The frozen policies are also pooled over main + confirm.
 - Agent: 5 steps, 2 new passages per search. Settings are in `configs/default.yaml`.
 - Metrics: F1 (main), EM, average searches and tokens, error categories, paired bootstrap confidence intervals; adaptive policies are compared with a fixed budget of equal average cost and with a shuffled-stop baseline.
-- `freeze-v1` is the git tag where prompts, agent, retriever and the policies P0 to P3 were fixed before the main runs. The confirm runs use the same agent code. See [docs/methodology.md](docs/methodology.md).
+- `freeze-v1` is the git tag where prompts, agent, retriever and the policies P0 to P3 were fixed before the main runs. The confirm runs use the same agent code. `shared-v1` is the tag that fixes the agent, prompt, parser and configuration of the shared-call experiment before its main and confirm runs. See [docs/methodology.md](docs/methodology.md).
+- A second, pre-declared experiment merges the sufficiency check into the answer call (one combined call per step, tag `shared-v1`). It uses the same question ids; its declared criterion is not met. See [docs/shared_call_results.md](docs/shared_call_results.md).
 
 ## Quick start
 
@@ -73,20 +74,22 @@ Generating new trajectories needs the model:
 docker compose run --rm app python scripts/run_agent.py --dataset <d> --split <pilot|main|confirm>
 ```
 
+The shared-call experiment has its own scripts, `run_shared_agent.py` (needs the model), `measure_shared_overhead.py` (needs the model) and `run_shared_eval.py`; the commands are in [docs/reproduction.md](docs/reproduction.md#shared-call-experiment).
+
 Other scripts (`run_variants.py`, `run_p1_logprobs.py`, `speed_test.py`) and all options: [docs/reproduction.md](docs/reproduction.md).
 
 ## Reproducibility
 
-Trajectories are committed in `results/trajectories/`, so all tables (`results/tables/`) and figures (`results/figures/`) can be recomputed without the model; the full command list is in [docs/reproduction.md](docs/reproduction.md#5-reproducing-the-saved-results). All saved trajectories were generated on a Google Colab T4 GPU (Ollama 0.40.5, `notebooks/run_on_colab.ipynb`). Different hardware can give slightly different greedy outputs, so new runs may not match the saved ones exactly. After code changes, run `docker compose build`.
+Trajectories are committed in `results/trajectories/`, so all tables (`results/tables/`) and figures (`results/figures/`) can be recomputed without the model; the full command list is in [docs/reproduction.md](docs/reproduction.md#5-reproducing-the-saved-results). All saved trajectories were generated on a Google Colab T4 GPU (Ollama 0.40.5; `notebooks/run_on_colab.ipynb` for the frozen study, `notebooks/run_shared_on_colab.ipynb` for the shared-call runs). Different hardware can give slightly different greedy outputs, so new runs may not match the saved ones exactly. After code changes, run `docker compose build`.
 
 ## Project structure
 
 | Path                   | Purpose                                                                                                    |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `configs/default.yaml` | Experiment settings                                                                                        |
-| `src/`                 | Data, retriever, model wrapper, prompts, agent, policies, metrics, evaluation, statistics, analysis, plots |
-| `scripts/`             | Entry points: download, prepare, run agent, evaluate, analyse, variants, pooled                            |
-| `notebooks/`           | Colab notebook used for the model runs                                                                     |
+| `configs/`             | Experiment settings (`default.yaml`; `shared_call.yaml` for the shared-call experiment)                    |
+| `src/`                 | Data, retriever, model wrapper, prompts, agent, policies, metrics, evaluation, statistics, analysis, plots; `shared_*.py` for the shared-call experiment |
+| `scripts/`             | Entry points: download, prepare, run agent, evaluate, analyse, variants, pooled; `*_shared_*.py` for the shared-call experiment |
+| `notebooks/`           | Colab notebooks used for the model runs (`run_on_colab.ipynb`, `run_shared_on_colab.ipynb`)                |
 | `tests/`               | Unit tests                                                                                                 |
 | `docs/`                | Documentation (below)                                                                                      |
 | `data/`                | Downloaded datasets and corpora (not in git)                                                               |
@@ -105,6 +108,7 @@ Module-level overview: [docs/workflow.md](docs/workflow.md#3-modules).
 | [docs/reproduction.md](docs/reproduction.md)                         | Setup, commands, tests, reproducibility notes                |
 | [docs/variants_preregistration.md](docs/variants_preregistration.md) | Declaration of the post-hoc variants                         |
 | [docs/shared_call_preregistration.md](docs/shared_call_preregistration.md) | Declaration of the shared-call P1 experiment |
+| [docs/shared_call_results.md](docs/shared_call_results.md) | Results of the shared-call P1 experiment |
 | [docs/results.md](docs/results.md)                                   | Results tables and findings                                  |
 
 ## Use of AI tools
