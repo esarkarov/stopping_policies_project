@@ -7,7 +7,7 @@ import pandas as pd
 from src.evaluate import answers_of
 from src.metrics import best_over_answers, exact_match, f1_score
 from src.policies import ADAPTIVE, BASE_POLICIES, FIXED_BUDGETS, POLICIES, p1_signal, p2_signal, p3_signal, policy_cost, stop_p1, stop_p2, stop_p3
-from src.stats import bootstrap_ci, paired_diff_ci
+from src.stats import paired_diff_ci
 
 OUTCOMES = ("correct", "near miss", "reading failure", "retrieval failure")
 NEAR_MISS_F1 = 0.5

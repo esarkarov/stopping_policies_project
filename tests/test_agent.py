@@ -1,5 +1,3 @@
-import pytest
-
 from src.agent import (
     SearchAgent,
     is_repeat,
