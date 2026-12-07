@@ -93,7 +93,7 @@ Trajectories are committed in `results/trajectories/`, so all tables (`results/t
 | `tests/`               | Unit tests                                                                                                 |
 | `docs/`                | Documentation (below)                                                                                      |
 | `data/`                | Downloaded datasets and corpora (not in git)                                                               |
-| `results/`             | `trajectories/`, `tables/`, `figures/` (in git); `cache/` (not in git)                                     |
+| `results/`             | `trajectories/`, `tables/`, `figures/` (in git); `cache/` (not in git); see [results/README.md](results/README.md) |
 
 Module-level overview: [docs/workflow.md](docs/workflow.md#3-modules).
 
