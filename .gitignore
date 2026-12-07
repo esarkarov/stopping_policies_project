@@ -4,6 +4,7 @@ __pycache__/
 data/*
 !data/.gitkeep
 results/*
+!results/README.md
 !results/.gitkeep
 !results/trajectories/
 !results/tables/
